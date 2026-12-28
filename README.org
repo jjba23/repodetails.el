@@ -1,0 +1,90 @@
+#+title: vloot.el — every repository, as onefetch describes it
+#+subtitle: a fleet view of the checkouts on a machine, in onefetch's own colours
+#+author: Josep Bigorra
+#+email: jjbigorra@gmail.com
+#+language: en
+#+options: toc:2 num:nil
+#+description: Ask onefetch about every repository under a directory and put the answers in one buffer — the languages, the authors, the history, the art — the program's own output, character for character, and the screen drawn before it arrives.
+#+keywords: emacs, emacs-lisp, git, repositories, onefetch, fleet, status
+
+[[https://github.com/jjba23/vloot.el/actions/workflows/ci.yml][https://github.com/jjba23/vloot.el/actions/workflows/ci.yml/badge.svg]] [[./badges/emacs-lisp.svg]] [[./badges/emacs-29.svg]] [[./badges/license-mit.svg]]
+
+A /vloot/ is a fleet.  `onefetch` says what one repository has become — the
+languages, the authors, the history, the lines of code, the art — from a
+terminal, one directory at a time.  This is all of them at once, in one
+buffer.
+
+* What it does
+
+~M-x vloot~ draws the screen at once and starts the work behind it.  One
+process walks the directories and asks git which commit each checkout is at;
+the repositories are described as the answers arrive, ~vloot-parallelism~ of
+them at a time, so a checkout with a million commits is a block that arrives a
+few seconds late rather than a window that does not open.  What was described
+in the session is remembered, so opening the screen again is instant.
+
+~M-x vloot-project~ asks about one repository — the project of the buffer, a
+block of the fleet's screen, or a checkout picked from a prompt — and draws the
+same block in a buffer named after it.
+
+What is in a block is onefetch's own output, character for character, escape
+codes and all: the colours, the chips, the palette, the sparkline and the art
+are the program's, turned into faces by ~ansi-color~, and not a drawing of
+them.  A reimplementation would be wrong the first time onefetch changed its
+mind about a colour.
+
+| Key    | What it does                                           |
+|--------+--------------------------------------------------------|
+| ~n~ / ~p~ | the next and previous repository                    |
+| ~TAB~  | fold the block point is in                             |
+| ~RET~  | open it in Magit                                       |
+| ~o~    | open it in Dired                                       |
+| ~b~    | open its page in a browser                             |
+| ~s~    | change the order: name, last change, commits           |
+| ~f~    | show only the repositories whose name matches          |
+| ~g~    | ask onefetch again                                     |
+| ~m~    | onefetch's own options: the art, the palette, the authors, the fields |
+
+* Installing
+
+#+begin_src emacs-lisp
+(use-package vloot
+  :ensure (:host github :repo "jjba23/vloot.el" :branch "trunk"))
+#+end_src
+
+* What it needs
+
+The ~onefetch~ program on ~exec-path~, and ~git~.  Nothing else: no node, no
+library, no network.
+
+| Setting                 | Default                     | What it is                                |
+|-------------------------+-----------------------------+-------------------------------------------|
+| ~vloot-directories~     | ~'("~/Hacking")~            | where the checkouts are, one level down   |
+| ~vloot-executable~      | ~"onefetch"~                | the program that describes a repository   |
+| ~vloot-arguments~       | ~'("--true-color" "always")~ | what every call to it is given           |
+| ~vloot-order~           | ~name~                      | ~name~, ~recent~ or ~commits~             |
+| ~vloot-parallelism~     | 4                           | how many are described at a time          |
+| ~vloot-buffer-name~     | ~"*vloot*"~                 | the fleet's buffer                        |
+| ~vloot-project-buffer-name~ | ~"*vloot: %s*"~         | one repository's                           |
+| ~vloot-ssh-config~      | ~"~/.ssh/config"~           | where the host alias of a remote is found |
+
+A directory of ~vloot-directories~ that is not there is passed over, so a list
+of this machine's own places is still a list on another machine.
+
+* What it does not do
+
+It does not describe anything itself: without ~onefetch~ there is nothing to
+draw, and the screen says so.  It does not fetch, pull or touch a checkout:
+git is asked, never told.
+
+* Tests
+
+#+begin_src shell
+maak test
+#+end_src
+
+or, in a batch Emacs and without maak:
+
+#+begin_src shell
+emacs -Q --batch -L . -L test -l test/vloot-test.el -f ert-run-tests-batch-and-exit
+#+end_src
