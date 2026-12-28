@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright © Josep Bigorra <jjbigorra@gmail.com>
-# vloot.el's own configuration.
+# repodetails.el's own configuration.
 #
 # The package formats and lints itself with sift, and this is the file that
 # says how: a finding at warning or error fails `maak lint', an informational
@@ -40,7 +40,7 @@ exclude-checkers:
   # `(@ (maak maak) run)' is Guile's module reference, not an SXML attribute
   # list.
   - sxml-attributes
-  # vloot keeps the comment levels Emacs's own sources keep: `;;;' opens a
+  # repodetails keeps the comment levels Emacs's own sources keep: `;;;' opens a
   # section and marks the `;;;###autoload' cookies, and `;;' is a comment at
   # any level -- the file header, the body of `;;; Commentary:', a note
   # between two definitions.  The rule's fix would rewrite the header block
@@ -49,7 +49,7 @@ exclude-checkers:
   - comment-semicolons
 
   # The four rules that read a file as a package of its own.  `scripts/lint.el`
-  # is a script and `test/vloot-test.el` is a suite: neither is a package, and
+  # is a script and `test/repodetails-test.el` is a suite: neither is a package, and
   # neither needs a `;; URL:` header, a version, or a `provide` that matches
   # its file name.
   - package-url

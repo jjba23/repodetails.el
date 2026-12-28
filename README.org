@@ -1,40 +1,42 @@
-#+title: vloot.el — every repository, as onefetch describes it
-#+subtitle: a fleet view of the checkouts on a machine, in onefetch's own colours
+#+title: repodetails.el — every repository, as onefetch describes it
+#+subtitle: a fleet view of the checkouts on a machine, read and drawn by repodetails itself
 #+author: Josep Bigorra
 #+email: jjbigorra@gmail.com
 #+language: en
 #+options: toc:2 num:nil
-#+description: Ask onefetch about every repository under a directory and put the answers in one buffer — the languages, the authors, the history, the art — the program's own output, character for character, and the screen drawn before it arrives.
-#+keywords: emacs, emacs-lisp, git, repositories, onefetch, fleet, status
+#+description: Read every repository under a directory — the languages, the authors, the history, the licence, the art — and put the blocks in one buffer, drawn before the answers arrive.
+#+keywords: emacs, emacs-lisp, git, repositories, fleet, status
 
-[[https://github.com/jjba23/vloot.el/actions/workflows/ci.yml][https://github.com/jjba23/vloot.el/actions/workflows/ci.yml/badge.svg]] [[./badges/emacs-lisp.svg]] [[./badges/emacs-29.svg]] [[./badges/license-mit.svg]]
+[[https://github.com/jjba23/repodetails.el/actions/workflows/ci.yml][https://github.com/jjba23/repodetails.el/actions/workflows/ci.yml/badge.svg]] [[./badges/emacs-lisp.svg]] [[./badges/emacs-29.svg]] [[./badges/license-mit.svg]]
 
-`vloot.el` is about 1354 lines of Emacs Lisp.
+`repodetails.el` is about 2271 lines of Emacs Lisp.
 
 
-A /vloot/ is a fleet.  `onefetch` says what one repository has become — the
-languages, the authors, the history, the lines of code, the art — from a
-terminal, one directory at a time.  This is all of them at once, in one
-buffer.
+`onefetch` says what one repository has become — the languages, the authors,
+the history, the lines of code, the art — from a terminal, one directory at a
+time.  `repodetails.el` reads all of them at once, in one buffer, and it asks
+nothing of onefetch to do it.
 
 * What it does
 
-~M-x vloot~ draws the screen at once and starts the work behind it.  One
+~M-x repodetails~ draws the screen at once and starts the work behind it.  One
 process walks the directories and asks git which commit each checkout is at;
-the repositories are described as the answers arrive, ~vloot-parallelism~ of
+the repositories are described as the answers arrive, ~repodetails-parallelism~ of
 them at a time, so a checkout with a million commits is a block that arrives a
 few seconds late rather than a window that does not open.  What was described
 in the session is remembered, so opening the screen again is instant.
 
-~M-x vloot-project~ asks about one repository — the project of the buffer, a
+~M-x repodetails-project~ asks about one repository — the project of the buffer, a
 block of the fleet's screen, or a checkout picked from a prompt — and draws the
 same block in a buffer named after it.
 
-What is in a block is onefetch's own output, character for character, escape
-codes and all: the colours, the chips, the palette, the sparkline and the art
-are the program's, turned into faces by ~ansi-color~, and not a drawing of
-them.  A reimplementation would be wrong the first time onefetch changed its
-mind about a colour.
+A block is the reading onefetch gives, computed here: git is asked what the
+history holds, the files on disk are counted for their languages and lines,
+the manifest is read for the description, the version and the dependencies,
+and the answer is drawn with faces — a chip in each language's own colour, the
+palette as a bar of them, the art of the main language in its colour.  Nothing
+is shelled out to but ~git~, so the colours and the fields are the package's
+own and cannot drift away from a tool's next release.
 
 | Key    | What it does                                           |
 |--------+--------------------------------------------------------|
@@ -43,42 +45,68 @@ mind about a colour.
 | ~RET~  | open it in Magit                                       |
 | ~o~    | open it in Dired                                       |
 | ~b~    | open its page in a browser                             |
-| ~s~    | change the order: name, last change, commits           |
+| ~s~    | change the order: name, or the last change             |
 | ~f~    | show only the repositories whose name matches          |
-| ~g~    | ask onefetch again                                     |
-| ~m~    | onefetch's own options: the art, the palette, the authors, the fields |
+| ~g~    | describe every repository again                        |
+| ~m~    | what a block shows: the art, the palette, the authors, the fields |
 
 * Installing
 
 #+begin_src emacs-lisp
-(use-package vloot
-  :ensure (:host github :repo "jjba23/vloot.el" :branch "trunk"))
+(use-package repodetails
+  :ensure (:host github :repo "jjba23/repodetails.el" :branch "trunk"))
 #+end_src
 
 * What it needs
 
-The ~onefetch~ program on ~exec-path~, and ~git~.  Nothing else: no node, no
-library, no network.
+~git~ on ~exec-path~, and nothing else: no onefetch, no node, no library, no
+network.
 
-| Setting                 | Default                     | What it is                                |
-|-------------------------+-----------------------------+-------------------------------------------|
-| ~vloot-directories~     | ~'("~/Hacking")~            | where the checkouts are, one level down   |
-| ~vloot-executable~      | ~"onefetch"~                | the program that describes a repository   |
-| ~vloot-arguments~       | ~'("--true-color" "always")~ | what every call to it is given           |
-| ~vloot-order~           | ~name~                      | ~name~, ~recent~ or ~commits~             |
-| ~vloot-parallelism~     | 4                           | how many are described at a time          |
-| ~vloot-buffer-name~     | ~"*vloot*"~                 | the fleet's buffer                        |
-| ~vloot-project-buffer-name~ | ~"*vloot: %s*"~         | one repository's                           |
-| ~vloot-ssh-config~      | ~"~/.ssh/config"~           | where the host alias of a remote is found |
+| Setting                        | Default              | What it is                                |
+|--------------------------------+----------------------+-------------------------------------------|
+| ~repodetails-directories~            | ~'("~/Hacking")~     | where the checkouts are, one level down   |
+| ~repodetails-order~                  | ~name~               | ~name~ or ~recent~, the order of the fleet |
+| ~repodetails-parallelism~            | 4                    | how many histories are read at a time     |
+| ~repodetails-fields~                 | every field          | the fields a block shows, in their order  |
+| ~repodetails-number-of-authors~      | 3                    | how many authors a block names            |
+| ~repodetails-number-of-languages~    | 6                    | how many languages a block names          |
+| ~repodetails-number-of-file-churns~  | 3                    | how many churning files a block names     |
+| ~repodetails-churn-commits~          | 500                  | how many commits the churn is read over   |
+| ~repodetails-show-art~               | ~t~                  | the art beside each block                 |
+| ~repodetails-show-palette~           | ~t~                  | the bar of the languages' colours         |
+| ~repodetails-iso-time~               | ~nil~                | the dates as ISO 8601 rather than as ~ago~ |
+| ~repodetails-show-email~             | ~nil~                | the authors' addresses                    |
+| ~repodetails-skip-bots~              | ~nil~                | leave commits by bots out                 |
+| ~repodetails-skip-merges~            | ~nil~                | leave merge commits out                   |
+| ~repodetails-include-hidden~         | ~nil~                | count hidden files and directories        |
+| ~repodetails-exclude~                | ~nil~                | regexps of the files a block does not count |
+| ~repodetails-buffer-name~            | ~"*repodetails*"~          | the fleet's buffer                        |
+| ~repodetails-project-buffer-name~    | ~"*repodetails: %s*"~      | one repository's                          |
+| ~repodetails-ssh-config~             | ~"~/.ssh/config"~    | where the host alias of a remote is found |
 
-A directory of ~vloot-directories~ that is not there is passed over, so a list
+A directory of ~repodetails-directories~ that is not there is passed over, so a list
 of this machine's own places is still a list on another machine.
+
+* What it counts
+
+The languages are the ones a file's extension names — an Emacs Lisp file, a
+Scheme file, a Makefile — and the lines of code in them are the lines that are
+neither empty nor a comment of that language.  A file whose language the
+package does not know is counted in the size and in nothing else, and a folder
+of prose or of data — a readme, a manifest — is not a language.  The
+description, the version and the dependencies come from the project's
+manifest: ~package.json~, ~Cargo.toml~, ~pyproject.toml~, ~composer.json~, an
+Emacs Lisp header, ~go.mod~, a ~Gemfile~ or a ~requirements.txt~; the licence is
+what the licence file says, or what the manifest names.  What churn names are
+the files that changed in the most of the newest ~repodetails-churn-commits~
+commits.
 
 * What it does not do
 
-It does not describe anything itself: without ~onefetch~ there is nothing to
-draw, and the screen says so.  It does not fetch, pull or touch a checkout:
-git is asked, never told.
+It does not fetch, pull or touch a checkout: git is asked, never told.  It
+does not read a language with a parser: a line of code is a line that is not
+blank and does not begin with a comment marker, which is what onefetch's own
+count comes to for the languages worth knowing by sight.
 
 * Tests
 
@@ -89,5 +117,5 @@ maak test
 or, in a batch Emacs and without maak:
 
 #+begin_src shell
-emacs -Q --batch -L . -L test -l test/vloot-test.el -f ert-run-tests-batch-and-exit
+emacs -Q --batch -L . -L test -l test/repodetails-test.el -f ert-run-tests-batch-and-exit
 #+end_src

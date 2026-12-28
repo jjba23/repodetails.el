@@ -35,46 +35,46 @@
   (package-install 'package-lint)
   (require 'package-lint))
 
-(defconst vloot-lint--directory
+(defconst repodetails-lint--directory
   (expand-file-name ".." (file-name-directory (file-truename load-file-name)))
   "The directory the package is in.")
 
-(defun vloot-lint--files ()
+(defun repodetails-lint--files ()
   "Return the files of the package the checks read, in name order.
 
 The package is one file, and the list is read from the package's directory
 rather than written down here, so a file added beside it is linted without
 being added anywhere."
 
-  (directory-files vloot-lint--directory t "\\`vloot[^/]*\\.el\\'"))
+  (directory-files repodetails-lint--directory t "\\`repodetails[^/]*\\.el\\'"))
 
 ;; checkdoc reports every problem through `checkdoc-create-error' and keeps
 ;; no count of them; counting them here is what turns the buffer of warnings
 ;; it prints into a failing build.
-(defvar vloot-lint--checkdoc-issues 0
+(defvar repodetails-lint--checkdoc-issues 0
   "How many checkdoc problems this run found.")
 
-(defun vloot-lint--count (orig text start end &rest args)
+(defun repodetails-lint--count (orig text start end &rest args)
   "Create one checkdoc problem with ORIG, TEXT, START, END and ARGS, counted."
-  (setq vloot-lint--checkdoc-issues (1+ vloot-lint--checkdoc-issues))
+  (setq repodetails-lint--checkdoc-issues (1+ repodetails-lint--checkdoc-issues))
   (apply orig text start end args))
 
 (require 'checkdoc)
 (setq checkdoc-arguments-in-order-flag t)
-(advice-add 'checkdoc-create-error :around #'vloot-lint--count)
-(dolist (file (vloot-lint--files))
+(advice-add 'checkdoc-create-error :around #'repodetails-lint--count)
+(dolist (file (repodetails-lint--files))
   (checkdoc-file file))
-(advice-remove 'checkdoc-create-error #'vloot-lint--count)
+(advice-remove 'checkdoc-create-error #'repodetails-lint--count)
 
 ;; package-lint answers with one (LINE COLUMN TYPE MESSAGE) per problem, and
 ;; reads the headers of a file.  The package is one file per reader, and
 ;; `package-lint-main-file' is what tells package-lint that the files beside
-;; `vloot.el' belong to it: without it every one of them is read as a package
+;; `repodetails.el' belong to it: without it every one of them is read as a package
 ;; of its own, named after the file, with no `Package-Requires' and with
 ;; functions that do not begin with its name.
-(setq package-lint-main-file (expand-file-name "vloot.el" vloot-lint--directory))
+(setq package-lint-main-file (expand-file-name "repodetails.el" repodetails-lint--directory))
 (let ((total 0))
-  (dolist (file (vloot-lint--files))
+  (dolist (file (repodetails-lint--files))
     (let* ((buffer (find-file-noselect file))
            (issues (with-current-buffer buffer (package-lint-buffer))))
       (setq total (+ total (length issues)))
@@ -83,15 +83,15 @@ being added anywhere."
         (message "%s:%d:%d: %s: %s" file (car issue) (nth 1 issue)
                  (nth 2 issue) (nth 3 issue)))))
   (message "checkdoc: %s"
-           (if (zerop vloot-lint--checkdoc-issues) "clean"
-             (format "%d issue(s)" vloot-lint--checkdoc-issues)))
+           (if (zerop repodetails-lint--checkdoc-issues) "clean"
+             (format "%d issue(s)" repodetails-lint--checkdoc-issues)))
   (message "package-lint: %s"
            (if (zerop total) "clean" (format "%d issue(s)" total)))
-  (when (or (> total 0) (> vloot-lint--checkdoc-issues 0))
+  (when (or (> total 0) (> repodetails-lint--checkdoc-issues 0))
     (kill-emacs 1)))
 
 (message "lint: clean")
 
-(provide 'vloot-lint)
+(provide 'repodetails-lint)
 
 ;;; lint.el ends here

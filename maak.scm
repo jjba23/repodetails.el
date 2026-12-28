@@ -1,4 +1,4 @@
-;; vloot.el --- the tasks of vloot.el
+;; repodetails.el --- the tasks of repodetails.el
 
 ;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
@@ -6,7 +6,7 @@
 
 ;;; Commentary:
 ;;
-;; vloot.el is an Emacs Lisp package, so its tasks are batch Emacs runs.  The
+;; repodetails.el is an Emacs Lisp package, so its tasks are batch Emacs runs.  The
 ;; package is one file and its suite is one file, and `compile' hands both to
 ;; the byte compiler.
 ;;
@@ -18,7 +18,7 @@
 ;;   maak format-all rewrite every file with sift
 ;;   maak check      the gate from a clean tree
 ;;   maak clean      remove what the byte compiler wrote
-;;   maak repl       an Emacs with vloot loaded, for hacking on it
+;;   maak repl       an Emacs with repodetails loaded, for hacking on it
 ;;   maak release    cut a release: the copies, the notes, the gate, the tag
 ;;
 ;; `maak --list' prints the menu, and `maak explain release' the calls the
@@ -38,14 +38,14 @@
 
 ;; The package is one file.  It is compiled before the suite, which requires it.
 (define sources
-  '("vloot.el"))
+  '("repodetails.el"))
 
 ;; The file the package's name, version and requirements are written in.
 (define main-file
-  "vloot.el")
+  "repodetails.el")
 
 (define test-file
-  "test/vloot-test.el")
+  "test/repodetails-test.el")
 
 ;; The gate an archive runs: checkdoc and package-lint, over every file of the
 ;; package, failing on either.
@@ -153,11 +153,14 @@ an earlier build hides a compile error the source would have shown."
                     (list (string-append test-file "c")))))
 
 (define (repl)
-  "Open an Emacs with vloot loaded, for hacking on it."
+  "Open an Emacs with repodetails loaded, for hacking on it."
   (run (append (string-tokenize (string-trim-both (emacs-command)))
                (map (lambda (path) (string-append "-L" path)) load-paths)
                (list "-l" main-file
-                     "--eval" "(progn (require 'vloot) (message \"vloot %s\" vloot-version))"))
+                     "--eval"
+                     (string-append "(progn (require 'repodetails)"
+                                    " (message \"repodetails %s\""
+                                    " repodetails-version))")))
        #:verbose? #t))
 
 ;; ====== Releases ======
@@ -182,21 +185,22 @@ an earlier build hides a compile error the source would have shown."
 
 ;; ---- What this repository calls things ------------------------------------
 
-(define package-name "vloot.el")
+(define package-name "repodetails.el")
 
 ;; The file the version is written by hand in, and the pattern that finds it
 ;; there -- the first group is the version.  #f when the repository keeps no
 ;; version of its own; then the newest tag is the version and `maak release
 ;; X.Y.Z' is how it moves.
-(define version-source "vloot.el")
+(define version-source "repodetails.el")
 (define version-source-pattern
   ";;+[ \\t]*Version:[ \\t]+([0-9]+\\.[0-9]+\\.[0-9]+)")
 
 ;; Every other file that carries the version, and the pattern that finds it
 ;; there.  The first group of each pattern is the version.
 (define version-copies
-  '(
-    ("vloot.el" . "\\(def[a-z]*[ \\t]+[a-z-]*version[ \\t]+\"([0-9]+\\.[0-9]+\\.[0-9]+)\"")))
+  (list (cons "repodetails.el"
+              (string-append "\\(def[a-z]*[ \\t]+[a-z-]*version[ \\t]+\""
+                             "([0-9]+\\.[0-9]+\\.[0-9]+)\""))))
 
 ;; The file the release notes are kept in, the level its release headings are
 ;; written at, and the heading its notes sit under.  #f when the repository
