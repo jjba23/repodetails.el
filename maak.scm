@@ -16,6 +16,7 @@
 ;;   maak lint       checkdoc, package-lint and sift, as an archive runs them
 ;;   maak sift       sift's two questions: is the tree formatted, and is it clean
 ;;   maak format-all rewrite every file with sift
+;;   maak screenshot draw a demo fleet into the picture the readme shows
 ;;   maak check      the gate from a clean tree
 ;;   maak clean      remove what the byte compiler wrote
 ;;   maak repl       an Emacs with repodetails loaded, for hacking on it
@@ -31,8 +32,8 @@
   #:use-module (ice-9 regex)
   #:use-module (maak maak)
   #:use-module (srfi srfi-13)
-  #:export (check clean compile default format-all lint repl sift test version
-                  version-check sync-version release))
+  #:export (check clean compile default format-all lint repl screenshot sift test
+                  version version-check sync-version release))
 
 ;; ====== The package ======
 
@@ -51,6 +52,11 @@
 ;; package, failing on either.
 (define lint-script
   "scripts/lint.el")
+
+;; The script that draws the readme's picture: a demo fleet, rendered by the
+;; package itself and written as an SVG the forge can show.
+(define screenshot-script
+  "scripts/screenshot.el")
 
 (define news-file
   "NEWS.org")
@@ -130,6 +136,17 @@ machine without it cannot pass.  The GitHub workflow runs it on every push."
   (if (command-exists? "sift")
     (sift)
     (log-info "sift is not on PATH; its format check and its lint are skipped.\n")))
+
+(define (screenshot)
+  "Draw the demo fleet into docs/fleet.svg, and the PNG the readme shows.
+
+The picture is the screen `M-x repodetails` draws, of three demo repositories
+the script writes, reads and then removes.  `magick' turns the SVG into the
+PNG; without it the SVG is what is left."
+  (emacs-batch #:load-paths load-paths #:load-files (list screenshot-script))
+  (if (command-exists? "magick")
+    (run (list "magick" "docs/fleet.svg" "docs/fleet.png") #:verbose? #t)
+    (log-info "magick is not on PATH; docs/fleet.png is left as it was.\n")))
 
 (define (check)
   "The whole gate, from a clean tree: clean, compile, test, lint.

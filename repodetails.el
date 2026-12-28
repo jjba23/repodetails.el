@@ -1,12 +1,12 @@
-;;; repodetails.el --- Every repository, as onefetch describes it  -*- lexical-binding: t -*-
+;;; repodetails.el --- Every repository, and what it has become  -*- lexical-binding: t -*-
 
 ;; SPDX-License-Identifier: MIT
 ;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
 ;; Author: Josep Bigorra <jjbigorra@gmail.com>
 ;; URL: https://github.com/jjba23/repodetails.el
-;; Version: 0.4.0
-;; Keywords: tools, git, repositories, onefetch
+;; Version: 0.4.1
+;; Keywords: tools, vc, git
 ;; Package-Requires: ((emacs "29.1"))
 
 ;;; Commentary:
@@ -19,11 +19,11 @@
 ;; and how much of each, the people who wrote it, when it started, its last
 ;; change, its commits, the files that churn, its lines of code, its size, its
 ;; licence and the URL it came from, beside a piece of art for its main
-;; language, drawn in that language's own colour.  It is the reading onefetch
-;; gives, and it is this package's own: git says what the history holds, the
-;; files on disk say what the languages are, and the block is drawn with
-;; faces.  There is no program to install and nothing to keep in step with a
-;; tool's idea of a colour.
+;; language, drawn in that language's own colour.  All of it is read here:
+;; git says what the history holds, the files on disk say what the languages
+;; are, the manifest says what the project calls itself, and the block is
+;; drawn with faces.  There is no program to install and nothing to keep in
+;; step with another tool's idea of a colour.
 ;;
 ;; What that costs is time, and the screen does not wait for it.  The window
 ;; opens at once: one process walks the directories and asks git which commit
@@ -64,11 +64,11 @@
 (require 'seq)
 (require 'subr-x)
 
-(defconst repodetails-version "0.4.0"
+(defconst repodetails-version "0.4.1"
   "The version of this package.")
 
 (defgroup repodetails nil
-  "Every repository of mine, as onefetch describes it."
+  "Every repository of mine, and what it has become."
   :group 'tools
   :prefix "repodetails-")
 
@@ -1197,7 +1197,7 @@ say: :project, :description, :head, :pending, :version, :created,
   "Return TIME, in seconds since the epoch, as a block says a date.
 
 With `repodetails-iso-time' the date is written as ISO 8601; otherwise it is
-said the way onefetch says a date -- `6 hours ago', `in a day'."
+said as a person says it -- `6 hours ago', `in a day'."
   (when time
     (if repodetails-iso-time
       (format-time-string "%FT%T%:z" time)
@@ -1604,13 +1604,12 @@ described: what it was being asked has changed, and it will be asked again."
 ;;;
 
 (defun repodetails--ago (time &optional now)
-  "Return TIME, in seconds since the epoch, as onefetch says a date.
+  "Return TIME, in seconds since the epoch, as a block says a date.
 
 NOW is the time to measure from, and is the present when it is not given.
-What onefetch says comes from the `time-humanize' crate, and this says the
-same things in the same words: `now' for what has just happened, a count and
-a unit for the rest, an article where the count is one, and `in' in front of
-a date that has not come yet -- `6 hours ago', `a year ago', `in a day'."
+What it says is `now' for what has just happened, a count and a unit for the
+rest, an article where the count is one, and `in' in front of a date that has
+not come yet -- `6 hours ago', `a year ago', `in a day'."
   (let* ((delta (- (or now (float-time)) time))
          (past (> delta 0))
          (seconds (abs delta))

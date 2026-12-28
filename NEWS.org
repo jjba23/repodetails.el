@@ -5,6 +5,24 @@
 
 All notable changes to this project will be documented in this file.
 
+** v0.4.1 (2026-12-28)
+
+*** Changed
+
+- *A readme that says what the package is.* It is rewritten around the screen
+  itself: what a block says, how each number is made, the keys, the settings,
+  and a picture of a fleet — three demo repositories, drawn by the package from
+  a script, so nothing private is in it and anyone can draw it again.
+- The package no longer names another program in its summary, its keywords,
+  its commentary or its docstrings: the header says what the package is about
+  instead.
+
+*** Added
+
+- `scripts/screenshot.el` writes a demo fleet, draws it with `repodetails`' own
+  screen and writes the whole buffer, faces and all, as an SVG; `maak
+  screenshot` runs it and turns the SVG into `docs/fleet.png`.
+
 ** v0.4.0 (2026-12-28)
 
 *** Changed

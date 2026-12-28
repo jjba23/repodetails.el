@@ -1,5 +1,5 @@
-#+title: repodetails.el — every repository, as onefetch describes it
-#+subtitle: a fleet view of the checkouts on a machine, read and drawn by repodetails itself
+#+title: repodetails.el — every repository, and what it has become
+#+subtitle: every checkout of a machine in one buffer: its languages, its authors, its history, its licence, its art
 #+author: Josep Bigorra
 #+email: jjbigorra@gmail.com
 #+language: en
@@ -9,46 +9,99 @@
 
 [[https://github.com/jjba23/repodetails.el/actions/workflows/ci.yml][https://github.com/jjba23/repodetails.el/actions/workflows/ci.yml/badge.svg]] [[./badges/emacs-lisp.svg]] [[./badges/emacs-29.svg]] [[./badges/license-mit.svg]]
 
-`repodetails.el` is about 2271 lines of Emacs Lisp.
+`repodetails.el` is about 2270 lines of Emacs Lisp.
 
+* What it is
 
-`onefetch` says what one repository has become — the languages, the authors,
-the history, the lines of code, the art — from a terminal, one directory at a
-time.  `repodetails.el` reads all of them at once, in one buffer, and it asks
-nothing of onefetch to do it.
+`M-x repodetails` reads every checkout under `repodetails-directories` — one
+level down, which is where checkouts live — and draws them in one buffer: a
+block per repository, in the order of their names or of the last change.  It is
+the screen one opens to remember what a fleet of repositories has turned into.
 
-* What it does
+#+CAPTION: A fleet of three repositories.  Each block has the art of its main language in that language's colour, then the languages and how much of each, the people who wrote it, the history, the licence and where it came from.
+[[./docs/fleet.png]]
 
-~M-x repodetails~ draws the screen at once and starts the work behind it.  One
-process walks the directories and asks git which commit each checkout is at;
-the repositories are described as the answers arrive, ~repodetails-parallelism~ of
-them at a time, so a checkout with a million commits is a block that arrives a
-few seconds late rather than a window that does not open.  What was described
-in the session is remembered, so opening the screen again is instant.
+Nothing is waited for.  The window opens at once; one process walks the
+directories and asks git which commit each checkout is at, the histories are
+read as the answers arrive — `repodetails-parallelism` of them at a time — and
+each block is drawn when its repository has been read.  What was described in
+the session is remembered, keyed by directory, commit and settings, so opening
+the screen again is instant; `g` reads it again.
 
-~M-x repodetails-project~ asks about one repository — the project of the buffer, a
-block of the fleet's screen, or a checkout picked from a prompt — and draws the
-same block in a buffer named after it.
+~M-x repodetails-project~ asks about one repository — the project of the
+buffer, a block of the fleet's screen, or a checkout picked from a prompt —
+and draws the same block, in a buffer named after it.
 
-A block is the reading onefetch gives, computed here: git is asked what the
-history holds, the files on disk are counted for their languages and lines,
-the manifest is read for the description, the version and the dependencies,
-and the answer is drawn with faces — a chip in each language's own colour, the
-palette as a bar of them, the art of the main language in its colour.  Nothing
-is shelled out to but ~git~, so the colours and the fields are the package's
-own and cannot drift away from a tool's next release.
+* What a block says
 
-| Key    | What it does                                           |
-|--------+--------------------------------------------------------|
-| ~n~ / ~p~ | the next and previous repository                    |
-| ~TAB~  | fold the block point is in                             |
-| ~RET~  | open it in Magit                                       |
-| ~o~    | open it in Dired                                       |
-| ~b~    | open its page in a browser                             |
-| ~s~    | change the order: name, or the last change             |
-| ~f~    | show only the repositories whose name matches          |
-| ~g~    | describe every repository again                        |
-| ~m~    | what a block shows: the art, the palette, the authors, the fields |
+| Field          | What it says                                                             |
+|----------------+--------------------------------------------------------------------------|
+| Project        | the directory's name, and how many tags have named it                   |
+| Description    | the manifest's description, or the readme's first paragraph              |
+| HEAD           | the commit it is at, with the refs and tags that point at it             |
+| Pending        | the lines the working tree has added and removed since HEAD              |
+| Version        | the manifest's version, or the header of an Emacs Lisp package          |
+| Created        | when the oldest commit was made                                          |
+| Languages      | a bar of the languages' colours, and a chip for each with its share      |
+| Dependencies   | how many the manifest names, and what manages them                       |
+| Authors        | who made the most commits, and the share each of them made               |
+| Last change    | when the newest commit was made                                          |
+| Contributors   | how many people wrote the history at all                                 |
+| URL            | the page the remote names                                               |
+| Commits        | how many commits the history holds                                       |
+| Churn (N)      | the files changed in the most of the newest N commits                    |
+| Lines of code  | the lines of the counted languages that are neither blank nor a comment  |
+| Size           | the bytes of the files, and how many they are                            |
+| License        | what the licence file says, or what the manifest names                   |
+
+The labels are drawn in the colour of the main language, the art beside them
+is that language's letters written large in the same colour, and a field with
+nothing to say is left out.  What is in a block is text the buffer keeps, so
+`TAB` folds it, `RET` opens it in Magit and the whole screen is one buffer to
+search.
+
+* How the numbers are made
+
+Everything is read here: git is asked, and the files on disk are read.  No
+other program is run.
+
+- *Languages* are told by a file's extension or name, from a table of the
+  languages worth knowing by sight — Emacs Lisp, Scheme, Rust, Python, C, Go,
+  Shell and the rest.  A file whose language the table does not know is counted
+  in the size and in nothing else, and a readme or a manifest is not a
+  language.
+- *Lines of code* are the lines that are neither empty nor a comment of that
+  language: the marker each language begins a comment with sits in the table
+  beside its colour.
+- *The manifest* read is the first of `package.json`, `Cargo.toml`,
+  `pyproject.toml`, `composer.json`, the header of an Emacs Lisp file,
+  `go.mod`, `Gemfile` and `requirements.txt`.  The description, the version
+  and the dependencies come from it, and the readme's first paragraph is the
+  description when the manifest has none.
+- *The licence* is what `LICENSE` or `COPYING` says, or what the manifest
+  names, or the `SPDX-License-Identifier` an Emacs Lisp file carries.
+- *Authors, commits and dates* are the whole history, as `git log` gives it.
+  `repodetails-skip-bots` leaves commits by bots out, and
+  `repodetails-skip-merges` leaves merge commits out.
+- *Churn* is counted over the newest `repodetails-churn-commits` commits: what
+  churn says is what is being worked on.
+
+* The screen and its keys
+
+| Key         | What it does                                                    |
+|-------------+------------------------------------------------------------------|
+| ~n~ / ~p~   | the next and the previous repository                            |
+| ~TAB~       | fold the block point is in                                      |
+| ~S-TAB~     | fold every block, or open every one                             |
+| ~RET~       | open it in Magit                                                |
+| ~o~         | open it in Dired                                                |
+| ~b~         | open its page in a browser                                      |
+| ~s~         | change the order: by name, or the last change first             |
+| ~f~         | show only the repositories whose name matches                   |
+| ~F~         | show every repository again                                     |
+| ~r~         | read this repository again                                      |
+| ~g~         | read every repository again                                     |
+| ~m~         | what a block shows: the art, the palette, the dates, the fields |
 
 * Installing
 
@@ -59,54 +112,59 @@ own and cannot drift away from a tool's next release.
 
 * What it needs
 
-~git~ on ~exec-path~, and nothing else: no onefetch, no node, no library, no
+~git~ on ~exec-path~, and nothing else: no other program, no library, no
 network.
 
-| Setting                        | Default              | What it is                                |
-|--------------------------------+----------------------+-------------------------------------------|
-| ~repodetails-directories~            | ~'("~/Hacking")~     | where the checkouts are, one level down   |
-| ~repodetails-order~                  | ~name~               | ~name~ or ~recent~, the order of the fleet |
-| ~repodetails-parallelism~            | 4                    | how many histories are read at a time     |
-| ~repodetails-fields~                 | every field          | the fields a block shows, in their order  |
-| ~repodetails-number-of-authors~      | 3                    | how many authors a block names            |
-| ~repodetails-number-of-languages~    | 6                    | how many languages a block names          |
-| ~repodetails-number-of-file-churns~  | 3                    | how many churning files a block names     |
-| ~repodetails-churn-commits~          | 500                  | how many commits the churn is read over   |
-| ~repodetails-show-art~               | ~t~                  | the art beside each block                 |
-| ~repodetails-show-palette~           | ~t~                  | the bar of the languages' colours         |
-| ~repodetails-iso-time~               | ~nil~                | the dates as ISO 8601 rather than as ~ago~ |
-| ~repodetails-show-email~             | ~nil~                | the authors' addresses                    |
-| ~repodetails-skip-bots~              | ~nil~                | leave commits by bots out                 |
-| ~repodetails-skip-merges~            | ~nil~                | leave merge commits out                   |
-| ~repodetails-include-hidden~         | ~nil~                | count hidden files and directories        |
-| ~repodetails-exclude~                | ~nil~                | regexps of the files a block does not count |
-| ~repodetails-buffer-name~            | ~"*repodetails*"~          | the fleet's buffer                        |
-| ~repodetails-project-buffer-name~    | ~"*repodetails: %s*"~      | one repository's                          |
-| ~repodetails-ssh-config~             | ~"~/.ssh/config"~    | where the host alias of a remote is found |
+* Settings
 
-A directory of ~repodetails-directories~ that is not there is passed over, so a list
-of this machine's own places is still a list on another machine.
+| Setting                       | Default            | What it is                                  |
+|-------------------------------+--------------------+---------------------------------------------|
+| ~repodetails-directories~     | ~'("~/Hacking")~   | where the checkouts are, one level down     |
+| ~repodetails-order~           | ~name~             | ~name~ or ~recent~, the order of the fleet  |
+| ~repodetails-parallelism~     | 4                  | how many histories are read at a time       |
+| ~repodetails-fields~          | every field        | the fields a block shows, in their order    |
+| ~repodetails-number-of-authors~ | 3                | how many authors a block names              |
+| ~repodetails-number-of-languages~ | 6              | how many languages a block names            |
+| ~repodetails-number-of-file-churns~ | 3            | how many churning files a block names       |
+| ~repodetails-churn-commits~   | 500                | how many commits the churn is read over     |
+| ~repodetails-show-art~        | ~t~                | the art beside each block                   |
+| ~repodetails-show-palette~    | ~t~                | the bar of the languages' colours           |
+| ~repodetails-iso-time~        | ~nil~              | the dates as ISO 8601 rather than as ~ago~  |
+| ~repodetails-show-email~      | ~nil~              | the authors' addresses                      |
+| ~repodetails-skip-bots~       | ~nil~              | leave commits by bots out                   |
+| ~repodetails-skip-merges~     | ~nil~              | leave merge commits out                     |
+| ~repodetails-include-hidden~  | ~nil~              | count hidden files and directories          |
+| ~repodetails-exclude~         | ~nil~              | regexps of the files a block does not count |
+| ~repodetails-buffer-name~     | ~"*repodetails*"~  | the fleet's buffer                          |
+| ~repodetails-project-buffer-name~ | ~"*repodetails: %s*"~ | one repository's                       |
+| ~repodetails-ssh-config~      | ~"~/.ssh/config"~  | where the host alias of a remote is found  |
 
-* What it counts
-
-The languages are the ones a file's extension names — an Emacs Lisp file, a
-Scheme file, a Makefile — and the lines of code in them are the lines that are
-neither empty nor a comment of that language.  A file whose language the
-package does not know is counted in the size and in nothing else, and a folder
-of prose or of data — a readme, a manifest — is not a language.  The
-description, the version and the dependencies come from the project's
-manifest: ~package.json~, ~Cargo.toml~, ~pyproject.toml~, ~composer.json~, an
-Emacs Lisp header, ~go.mod~, a ~Gemfile~ or a ~requirements.txt~; the licence is
-what the licence file says, or what the manifest names.  What churn names are
-the files that changed in the most of the newest ~repodetails-churn-commits~
-commits.
+A directory of `repodetails-directories` that is not there is passed over, so
+a list of this machine's own places is still a list on another machine.  Every
+setting that changes a block is part of what a description is: changing one
+reads the repositories again.
 
 * What it does not do
 
-It does not fetch, pull or touch a checkout: git is asked, never told.  It
-does not read a language with a parser: a line of code is a line that is not
-blank and does not begin with a comment marker, which is what onefetch's own
-count comes to for the languages worth knowing by sight.
+It does not fetch, pull or touch a checkout: git is asked, never told.  It does
+not read a language with a parser: a line of code is a line that is not blank
+and does not begin with a comment marker, which is what the count comes to for
+the languages worth knowing by sight.
+
+* The picture in this readme
+
+The screen above is `repodetails` itself, of three repositories a script
+writes, reads and then removes:
+
+#+begin_src shell
+maak screenshot
+#+end_src
+
+`scripts/screenshot.el` writes `docs/fleet.svg` — the whole screen, with the
+faces it was drawn with turned into colours — and `magick` turns it into the
+PNG shown here.  The three repositories are the script's own: one of Rust and
+Scheme, one of Python and Shell, one of Emacs Lisp.  Nothing private is in the
+picture and anyone can draw it again.
 
 * Tests
 
